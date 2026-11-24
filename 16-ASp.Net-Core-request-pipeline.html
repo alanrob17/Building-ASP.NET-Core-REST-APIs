@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>16-ASp.Net-Core-request-pipeline.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="aspnet-core-request-pipeline">ASP.Net-Core request pipeline</h1>
+<h2 id="request-pipeline-and-middleware">Request pipeline and middleware</h2>
+<p>There is a mechanism in ASP.NET Core that most beginners don't even know exists but it quietly processes every single request and response that flows through an API. It's called the <strong>request pipeline</strong>.</p>
+<p><img src="assets/images/request-pipeline.jpg" alt="Request pipeline" title="Request pipeline"></p>
+<p>And once we understand how it works, it gives us a powerful way to control what happens with our requests and responses.</p>
+<p>On the surface, client-server communication may seem simple.</p>
+<p><img src="assets/images/request-response.jpg" alt="Request response" title="Request response"></p>
+<p>The client sends a <strong>request</strong>, the server receives it, processes it, and sends a request-response back.</p>
+<p>This isn't wrong, but there is much more going on between those steps. As it turns out, each <em>request</em> and <strong>response</strong> goes through something called the <strong>request pipeline</strong>.</p>
+<p><img src="assets/images/request-pipeline-2.jpg" alt="Request pipeline" title="Request pipeline"></p>
+<p>It is a series of steps that process the request, do something with it, and either pass it on to the next step, or stop the pipeline entirely and send back a response right there. A behavior known as <strong>short-circuiting the pipeline</strong>.</p>
+<p><img src="assets/images/short-circuiting.jpg" alt="Short circuiting the request pipeline" title="Short circuiting the request pipeline"></p>
+<p>Each of those steps is called <strong>middleware</strong>.</p>
+<p>It's a software that sits in the middle, between the incoming requests and the final request handler and also on the way back when the response is being sent to the client.</p>
+<p>Let's look at an example. Imagine a request pipeline composed of the following steps.</p>
+<p><code>Authentication</code>, <code>authorization</code>, <code>logging</code>, and finally, our <strong>endpoint</strong>.</p>
+<p><img src="assets/images/request-example.jpg" alt="Request example" title="Request pipeline"></p>
+<p>When a request arrives, it first reaches the <code>authentication</code> middleware. This component is responsible for identifying who is making the request. If authentication fails, the middleware stops the pipeline and sends back a response, typically a <strong>401 Unauthorized</strong>.</p>
+<p>The request never reaches authorization, logging, or our endpoint.</p>
+<p>If authentication succeeds, the request moves on to the next step. This middleware answers a different question. Not who the user is, but what they are allowed to do.</p>
+<p>It checks whether the authenticated user has permission to access the requested resource. If the user is not allowed to access it, the middleware stops the pipeline and returns a <strong>403 Forbidden</strong> response.</p>
+<p>The request never reaches logging or our endpoint. If both authentication and authorization succeed, the request reaches the logging middleware. This component logs information about the incoming request and then passes it on.</p>
+<p>Only then does the request reach the final step, our endpoint. Our code runs, performs the actual work, and produces a response.</p>
+<p>As the response travels back, it goes through the same middleware components in reverse order. The logging middleware might log information about the response. The authorization and authentication middleware also see the response on the way back, but in this example, they don't modify it, because their main responsibility was handling the incoming request.</p>
+<p>Each middleware operates on something called <strong>HTTP context</strong>, which contains both the <code>Request</code> and the <code>Response</code>. This is the object that flows through the entire pipeline.</p>
+<p><img src="assets/images/http-context.jpg" alt="HTTP context" title="HTTP context"></p>
+<p>The HTTP context moves through each part of the middleware - through the <code>Request</code> and then the <code>Response</code>.</p>
+<p>This is how middleware works in ASP.NET Core.</p>
+<p>Each component does one focused job and decides whether to pass the request along or stop it. The framework runs them in sequence, and we control what that sequence looks like.</p>
+<p>Now, how do we actually add middleware to the pipeline?</p>
+<p>In ASP.NET Core, the low-level way to do this is an extension method called <code>Use</code>.</p>
+<p><img src="assets/images/use-extension.jpg" alt="Use calls" title="Use calls"></p>
+<p>It adds a middleware that receives the request, can do something with it, calls the next middleware in line, and can also do something with the response on the way back. In practice, we rarely <code>Use</code> raw use calls ourselves.</p>
+<p>Instead, we use higher-level extension methods that wrap it for us. For example, when we write:</p>
+<pre class="hljs"><code><div>    app.UseHttpsRedirection();
+</div></code></pre>
+<p>That line internally registers a middleware component using <code>Use</code>.</p>
+<p>Most of the <code>Use-something</code> methods we see in ASP.NET Core work this way. They are convenience wrappers around the low-level use method.</p>
+<p>In a typical ASP.NET Core application, we configure the pipeline in <code>Program.cs</code>.</p>
+<h3 id="middleware-example">Middleware example</h3>
+<pre class="hljs"><code><div>	app.UseHttpsRedirection();
+	
+    app.UseRouting();
+
+    app.UseAuthentication();
+
+	app.UseAuthorization();
+</div></code></pre>
+<p>After the line where we build our app, we add calls like <code>app.UseHttpsRedirection()</code>, which is an example of a higher-level wrapper we just talked about.</p>
+<p>And here is <strong>something critical</strong>.</p>
+<p>The order in which we register middleware matters.</p>
+<p>Middleware runs in the exact order it is written in the code.</p>
+<p>If we put <code>authentication</code> before <code>authorization</code>, <code>authentication</code> runs first. If we swap them, <code>authorization</code> runs first.</p>
+<p>A wrong order can lead to serious problems.</p>
+<p>For example, if we accidentally place authorization before authentication, the framework would</p>
+<p>try to check permissions before it even knows who the user is.</p>
+<p>ASP.NET Core comes with many built-in middleware components that we can add to the pipeline.</p>
+<p>Here are some of the most commonly used ones.</p>
+<p><img src="assets/images/built-in-midleware-examples.jpg" alt="built-in middleware examples" title="built-in middleware examples"></p>
+<p>This is a good example of why order matters. You need to <code>Authenticate</code> a user before you can <code>Authorize</code> them.</p>
+<p>These are just some of the available options.</p>
+<p><code>UseRouting</code> matches incoming requests to the right endpoint based on the URL and HTTP method.</p>
+<p>The point is that ASP.NET Core gives us a large set of ready-made middleware components. And our job is to pick the ones we need and register them in the right order.</p>
+<p>This is one of the most powerful mechanisms that ASP.NET Core has to offer.</p>
+<h2 id="configuring-the-request-pipeline-from-programcs">Configuring the request pipeline from Program.cs</h2>
+<p>We will see how the request pipeline is configured in the program file.</p>
+<p><img src="assets/images/program-cs.jpg" alt="Program.cs setup" title="Program.cs setup"></p>
+<p>The yellow line divides it into two separate parts. Everything before this line is <strong>Service Registration</strong>.</p>
+<p>This is where we configure the <strong>Dependency Injection container</strong>. We define what services are available in the application. This code has nothing to do with the <strong>Request Pipeline</strong>, it just sets things up.</p>
+<p>Everything after building the app is where we configure what happens at <strong>runtime</strong>, including the <strong>Request Pipeline</strong>.</p>
+<p>There are two kinds of <strong>calls</strong>, and it's important to understand the difference between them.</p>
+<p>The first kind is calling the <strong>UseSomething</strong> methods on the <code>App</code> object, like <code>UseHttpsRedirection</code>.</p>
+<p>These calls register middleware, so they define the <strong>Request Pipeline</strong>.</p>
+<p>What is crucial to understand is that the order in which they appear in the code is the order in which the middleware runs.</p>
+<p>Currently, we only have one middleware registered, but once we have at least two, this will become critical.</p>
+<p>If we place <code>Authentication</code> before <code>Authorization</code>, <code>Authentication</code> will run first. Swap them and <code>Authorization</code> will run first, which would be a bug because we'd be checking permissions before we know who the user is.</p>
+<p>And here we see the second kind of calls. They don't register middleware they register endpoints with the routing system. For them, the order doesn't matter.</p>
+<p>Endpoints always execute at the very end of the pipeline, after all middleware has run. That's why typically we group all <strong>UseSomething</strong> calls together and place them before the <strong>MapSomething</strong> calls.</p>
+<p>Let's rearrange our middleware to follow this convention.</p>
+<pre class="hljs"><code><div>    ...
+    var app = builder.Build();
+
+    // Configure the HTTP request pipeline.
+    app.UseHttpsRedirection();
+    
+    <span class="hljs-keyword">if</span> (app.Environment.IsDevelopment())
+    {
+        ...
+</div></code></pre>
+<p>We configure the <strong>Services</strong>, we build the <strong>App</strong>, then we configure <strong>middleware</strong>, and then we <strong>register endpoints</strong>.</p>
+<p><img src="assets/images/program-cs.jpg" alt="Program.cs setup" title="Program.cs setup"></p>
+<p>Then at the very last line, <strong>App.Run</strong> starts the application and begins listening for requests.</p>
+<h2 id="http-context">HTTP Context</h2>
+<p>Let's now learn what <strong>HttpContext</strong> is and explore its most important properties.</p>
+<p>We know that at the heart of every working API we have requests and responses going between the client and the server. But how can we access them in our code?</p>
+<p>The answer is an object called <strong>HttpContext</strong>.</p>
+<p>Every time a request arrives at our application, ASP.NET Core creates <strong>one HttpContext</strong> instance for that request.</p>
+<p><img src="assets/images/http-context.jpg" alt="HttpContext" title="HttpContext"></p>
+<p>This object contains everything about the current HTTP interaction, the incoming request, the outgoing response, and some additional information.</p>
+<p>It is the object that flows through the entire pipeline, passed from one middleware to the next.</p>
+<p>Let's take a look at this object at the moment of receiving a request.</p>
+<p>Here I'm referring to the <code>HttpContext</code> property, which is accessible through the <strong>base class</strong> of every controller.</p>
+<p>In the <code>AuthorsController</code> and <code>Create</code> handler add:</p>
+<pre class="hljs"><code><div>    public async Task&lt;ActionResult&lt;ReadAuthorDto&gt;&gt; Create(CreateAuthorDto createDto)
+    {
+        var httpContext = HttpContext;
+
+        var author = mapper.ToEntity(createDto);
+        ...
+</div></code></pre>
+<p>In minimal APIs, we would need to add <code>HttpContext</code> as a parameter to the handler method in order to access it.</p>
+<p>Set a breakpoint here on the <code>var author</code> statement and send a request to this endpoint. Let's look at what's inside.</p>
+<p>We'll start with the <code>request</code> property.</p>
+<p><img src="assets/images/request-object.jpg" alt="Request object" title="Request object"></p>
+<p>It gives us access to everything about the incoming request. The <strong>method</strong>, <strong>the path</strong>, and the <strong>headers</strong>.</p>
+<p>The <strong>body</strong> is also there, but it is only accessible as a raw stream, so we won't be able to see its contents while debugging.</p>
+<p>There is also the <code>response</code> property, which gives us access to the outgoing HTTP response, the status code, the response headers, and the response body. The <strong>status code</strong> is already set to 200 OK, but this is just the default value.</p>
+<p>It can be modified by our code or by any middleware along the way.</p>
+<p>There is also a <code>User</code> property, which contains the information about the authenticated user.</p>
+<p>Now, here is something worth noting. We have actually been working with HTTP context this entire time. We just haven't seen it directly.</p>
+<p>For example, when our <code>CreateAuthor</code> endpoint is called, the framework reads the request body from <code>HttpContext.Request</code> and <strong>deserializes</strong> it into a <code>CreateAuthor</code> DTO for us.</p>
+<p>When we return with <code>CreatedAtAction</code>, the framework writes the status code and the body to <code>HttpContext.Response</code>.</p>
+<p><strong>Model binding</strong>, is essentially the process of extracting data from <code>HttpContext</code> and turning it into  <strong>parameters</strong> our handler expects.</p>
+<p>So HttpContext has been there from the start. The framework has just been handling it for us.</p>
+<p>As we start writing our own middleware, we will work with it directly.</p>
+<h2 id="custom-middleware">Custom middleware</h2>
+<p>Noe we will write our first custom middleware. We will also learn how to use the <code>Use</code> method on the <code>App</code> object.</p>
+<p>We are going to build a simple but practical feature, measuring how long each request takes to process.</p>
+<p>Let's start with the simplest possible approach, writing the middleware directly in <code>Program.cs</code> as an
+inline function.</p>
+<pre class="hljs"><code><div>	// Configure the HTTP request pipeline.
+	app.UseHttpsRedirection();
+	app.Use(async (context, next) =&gt;
+	{
+	
+	});
+</div></code></pre>
+<p>This <strong>lambda</strong> receives two parameters.</p>
+<p>The first one is <code>context</code>. The HTTPContext object we just learned about, carrying the <code>request</code> and the <code>response</code>.</p>
+<p>The second parameter is <code>next</code>, a <code>delegate</code> that represents the next middleware in the pipeline. Calling <code>next</code> passes the <code>request</code> forward.</p>
+<p>If we don't call it, the pipeline stops here. The request never reaches any middleware registered after this one and it never reaches our endpoints.</p>
+<p>Now we will start our <strong>timer</strong>. We will use the <code>Stopwatch</code> class from System Diagnostics.</p>
+<p>Now we need to call <code>next</code> to let the rest of the pipeline run, including our endpoint.</p>
+<p>Everything that happens after this line runs after the response has been produced.</p>
+<p>This is a key moment. <strong>Everything above</strong> <code>await next</code> runs on the way in, when the <code>request</code> is travelling through the pipeline toward our endpoint.</p>
+<p><strong>Everything below</strong> runs on the way out, when the <code>response</code> is traveling back to the client. This is the pattern we talked about earlier.</p>
+<p>Middleware can do work both before and after the rest of the pipeline executes.</p>
+<p>But what if we don't want to call next? What if our middleware decides that the request should now go further?</p>
+<p>We can do that. We simply don't call <code>next</code> and instead set the <code>response</code> ourselves.</p>
+<p>For example, imagine we want to reject all <code>requests</code> that don't carry a certain header. In this case, if the header is missing, the middleware sets a <strong>401</strong> status code, writes a <code>response</code> and returns, without ever calling next.</p>
+<p>The <code>request</code> never reaches any middleware further down the pipeline, and it never reaches our endpoints.</p>
+<p>This is exactly what <code>authentication</code> middleware does.</p>
+<p>If the user is not <code>authenticated</code>, the middleware stops the pipeline and sends back a <code>response</code> immediately.</p>
+<p>We are not going to use this pattern in our <strong>timing</strong> middleware, because we want every <code>request</code> to go through, regardless.</p>
+<p>But it is important to understand that <code>next</code> is not something that has to be called. It is a choice and not calling it is a perfectly valid way to stop the <code>request</code> from going any further.</p>
+<p>Now let's stop the <code>timer</code> and add the <strong>header</strong>. There is one problem with this code, though. When ASP.NET Core starts writing the <code>response</code> body, the response headers are locked. They can no longer be modified.</p>
+<p>By the time we reach the code after <code>await next</code>, the framework may have already started writing the <code>body</code>, which means our attempt to add a header could fail.</p>
+<p>In our simple API this would probably work fine, but it's not safe in general. The proper way to handle this is to use the context <code>response</code> on starting method.</p>
+<p>This method lets us register a callback that runs right before the headers are sent, guaranteed to execute at a point where we can still modify them. Let's add the <code>OnStarting</code> call first, right after we start the stopwatch.</p>
+<pre class="hljs"><code><div>// Configure the HTTP request pipeline.
+app.UseHttpsRedirection();
+app.Use(async (context, next) =&gt;
+{
+    var stopwatch = Stopwatch.StartNew();
+    context.Response.OnStarting(() =&gt;
+    {
+
+    }
+    );
+
+    await next(context);
+
+    stopwatch.Stop();
+    context.Response.Headers[&quot;X-Response-Time-Ms&quot;] = stopwatch.Elapsed.ToString();
+});
+</div></code></pre>
+<p>It takes a lambda that will be called right before the response headers are sent to the client. Let's move our timing logic into the lambda. The lambda is expected to return a Task, so we will need one more line.</p>
+<pre class="hljs"><code><div>// Configure the HTTP request pipeline.
+app.UseHttpsRedirection();
+app.Use(async (context, next) =&gt;
+{
+    var stopwatch = Stopwatch.StartNew();
+    context.Response.OnStarting(() =&gt;
+    {
+        stopwatch.Stop();
+        context.Response.Headers[&quot;X-Response-Time-Ms&quot;] = stopwatch.Elapsed.ToString();
+        return Task.CompletedTask;
+    }
+    );
+
+    await next(context);
+});
+</div></code></pre>
+<p>Now the flow is this. We <em>start</em> the stopwatch, we <strong>register a callback</strong> that will fire right before the response headers are sent, and then we call <strong>next</strong> to let the rest of the pipeline run.</p>
+<p>When the framework is ready to send the response, our <strong>callback</strong> fires. It stops the timer and adds the header.</p>
+<p>This way the timing is accurate and we're guaranteed the headers haven't been sent yet.</p>
+<p>Let's test it. Run the application and send a request.</p>
+<p><img src="assets/images/x-response-time-ms.jpg" alt="Test our timer" title="Test our timer"></p>
+<p>The header with the number of milliseconds it took to process the request.</p>
+<p>Every request to our API now carries this information in its response headers. We just wrote our first custom middleware.</p>
+<p>It's only a few lines of code, but it already demonstrates the core pattern. Start doing something before <strong>next</strong>, call <strong>next</strong> to pass the request through, and finish doing something after. Or as we did here, register a callback for when the response is about to be sent.</p>
+<p>This inline approach works well for something small like this but as our middleware grows or needs access to services, like for example logging, keeping it as a lambda in Program.cs becomes problematic.</p>
+<p>We can't easily use dependency injection, we can't reuse the middleware in another project, and our Program class gets cluttered with logic that doesn't belong there.</p>
+<h2 id="extracting-middleware-into-a-class">Extracting middleware into a class</h2>
+<p>Let's now extract the inline middleware we wrote into a proper reusable middleware class.</p>
+<p>We will also learn the convention ASP.NET Core expects from a middleware class and also how to register such a class in the pipeline.</p>
+<p>The previous approach has some drawbacks.</p>
+<ol>
+<li>
+<p><code>Program.cs</code> is getting longer with logic that isn't really about configuring the application.</p>
+</li>
+<li>
+<p>We can't reuse this middleware in another project. Now it's a lambda trapped inside program.cs.</p>
+</li>
+<li>
+<p>We can't use dependency injection. If we wanted our middleware to depend on a service, the same way our controllers and endpoints do, we have no good way to get one inside a lambda.</p>
+</li>
+</ol>
+<p>All of these problems are solved by extracting the middleware into its own class.</p>
+<p>Add a middleware folder:</p>
+<blockquote>
+<p>Middleware</p>
+</blockquote>
+<p>Add a new class:</p>
+<blockquote>
+<p>RequestTimingMiddleware</p>
+</blockquote>
+<p>A middleware class in ASP.NET Core follows a simple convention. It needs two things. A <strong>constructor</strong> that accepts a request delegate parameter and a public method called <strong>InvokeAsync</strong> that takes an <strong>HTTP context</strong> and returns a <strong>Task</strong>.</p>
+<p>Start with the constructor:</p>
+<pre class="hljs"><code><div>    public class RequestTimingMiddleware
+    {
+        private <span class="hljs-built_in">readonly</span> RequestDelegate _next;
+
+        public RequestTimingMiddleware(RequestDelegate next)
+        {
+            _next = next;
+        }
+    }
+</div></code></pre>
+<p>The request delegate here is the same <strong>next</strong> we used in our inline middleware. It represents the <em>next</em> middleware in the pipeline. We store it in a field because we will need to call it from the <code>InvokeAsync</code> method.</p>
+<p>Now add the <code>InvokeAsync</code> method.</p>
+<pre class="hljs"><code><div>    public async Task InvokeAsync(HttpContext context)
+    {
+
+    }
+</div></code></pre>
+<p>This is the method that ASP.NET Core will call for <strong>every request</strong> that reaches this middleware.</p>
+<p>It is the equivalent of the lambda we passed to the use method. The <code>HTTPContext</code> parameter is the same context we had in our inline lambda.</p>
+<p>Move our timing logic here:</p>
+<pre class="hljs"><code><div>public async Task InvokeAsync(HttpContext context)
+{
+    var stopwatch = Stopwatch.StartNew();
+    context.Response.OnStarting(() =&gt;
+    {
+        stopwatch.Stop();
+        context.Response.Headers[&quot;X-Response-Time-Ms&quot;] = stopwatch.Elapsed.ToString();
+        return Task.CompletedTask;
+    }
+    );
+
+    await _next(context);
+}
+</div></code></pre>
+<p>This is exactly the same logic as in the inline version.</p>
+<p><strong>Note:</strong> the <strong>next</strong> delegate is a private field in this class, not the method parameter.</p>
+<p>In <code>Program.cs</code> replace your inline middleware with the class-based version.</p>
+<pre class="hljs"><code><div>    // Configure the HTTP request pipeline.
+    app.UseHttpsRedirection();
+    app.UseMiddleware&lt;RequestTimingMiddleware&gt;();
+</div></code></pre>
+<p><code>UseMiddleware</code> tells ASP.NET Core to create an instance of this class and add it to the pipeline.</p>
+<p>We don't need to register <code>RequestTimingMiddleware</code> in the DI container ourselves. <code>UseMiddleware</code> handles the instantiation.</p>
+<p>Test the application to see if it is working.</p>
+<p>The header is still there, just like before nut now the code is clean, reusable and lives in its own file instead of cluttering the <code>Program</code> class.</p>
+<h2 id="global-exception-handling">Global exception handling</h2>
+<p>We need set up global exception handling for our API.</p>
+<p>Right now, if something unexpected goes wrong inside one of our handlers, a null reference, a database connection failure, a bug we didn't anticipate, the client gets a response that isn't helpful.</p>
+<p>Explicitly throw an exception in one of our handlers, and then run the app without debugging.</p>
+<pre class="hljs"><code><div>    public async Task&lt;ActionResult&lt;ReadAuthorDto&gt;&gt; GetById(int <span class="hljs-built_in">id</span>)
+    {
+
+        throw new Exception(<span class="hljs-string">&quot;Something went wrong!&quot;</span>);
+        var author = await dbContext.Authors.FindAsync(<span class="hljs-built_in">id</span>);
+        ...
+</div></code></pre>
+<p>In development, we get a detailed error page with the stack trace. In production, the client would get a blank <strong>500</strong> response with no useful information. Neither of this is acceptable for a professional API.</p>
+<p>ASP.NET Core gives us a built-in way to handle this.</p>
+<p>It comes in two parts. Registering the service and adding the middleware.</p>
+<p>In <code>Program.cs</code>:</p>
+<pre class="hljs"><code><div>    ...
+    builder.Services.AddScoped&lt;IValidator&lt;UpdateCategoryDto&gt;, UpdateCategoryDtoValidator&gt;();
+
+    builder.Services.AddProblemDetails();
+
+    builder.Services.AddRouting(options =&gt;
+        ...
+</div></code></pre>
+<p>First, we register the <code>ProblemDetails</code> service.</p>
+<p>This registers <code>IProblemDetails</code> service, which knows how to produce responses in the standard <code>ProblemDetails</code> format. We need this so that our exception handler can use it.</p>
+<p>Now let's add the <code>UseExceptionHandler</code> middleware to the pipeline.</p>
+<pre class="hljs"><code><div>    // Configure the HTTP request pipeline.
+    app.UseExceptionHandler();
+
+    app.UseHttpsRedirection();
+</div></code></pre>
+<p>This needs to go at the <strong>very beginning</strong>, before all other middleware. If an exception is thrown anywhere in the pipeline, this middleware catches it.</p>
+<p>With just these two lines, <code>AddProblemDetails</code> and <code>UseExceptionHandler</code>, our API already behaves better.</p>
+<p>Send the request again.</p>
+<p>Now the client gets a proper <code>ProblemDetails</code> response with a <strong>500</strong> status code. This is the default behavior.</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-string">&quot;type&quot;</span>: <span class="hljs-string">&quot;https://tools.ietf.org/html/rfc9110#section-15.6.1&quot;</span>,
+  <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">&quot;An error occurred while processing your request.&quot;</span>,
+  <span class="hljs-string">&quot;status&quot;</span>: 500,
+  <span class="hljs-string">&quot;traceId&quot;</span>: <span class="hljs-string">&quot;00-64667eddd0ef68413ced4edd21afceaa-2371b348928b6e58-00&quot;</span>
+}
+</div></code></pre>
+<p>When <code>AddProblemDetails</code> is registered and no custom handler is provided, <code>UseExceptionHandler</code>
+automatically produces a <strong>generic</strong> <code>ProblemDetails</code> response.</p>
+<p>This is already a big improvement, but we have no control over what gets logged, what the response contains, or how different types of exceptions are handled.</p>
+<p>For that, we need to write our own exception handler.</p>
+<h2 id="custom-global-exception-handler">Custom global exception handler</h2>
+<p>Let's now define a custom global exception handler. ASP.NET Core provides an interface called <code>IExceptionHandler</code>. Let's create a class that implements it.</p>
+<p>It will be a middleware component, so we will put it in the middleware folder. This interface has only one method we need to implement. Try <code>HandleAsync</code>.</p>
+<h3 id="globalexceptionhandler">GlobalExceptionHandler</h3>
+<pre class="hljs"><code><div>    public ValueTask&lt;bool&gt; TryHandleAsync(HttpContext httpContext,
+                    Exception exception,
+                    CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException();
+    }
+</div></code></pre>
+<p>It receives three parameters.</p>
+<p>The <code>HTTPContext</code>, the <code>Exception</code> that was thrown, and a <code>CancellationToken</code>.</p>
+<p>This token is an object that signals when a request has been canceled.</p>
+<p>For example, when the client closes the connection before the server finishes processing.</p>
+<p>We'll work with cancellation tokens more later in the course.</p>
+<p>So for now, we just pass it along where the framework expects it.</p>
+<p><code>TryHandleAsync</code> returns true if it handled the exception or false if it didn't, and the framework should try the next handler.</p>
+<p>We'll also need a logger so we can log every unhandled exception on the server side.</p>
+<p>The client should get a clean error response, but we need the details in our logs for debugging.</p>
+<pre class="hljs"><code><div>    private <span class="hljs-built_in">readonly</span> ILogger&lt;GlobalExceptionHandler&gt; _logger;
+
+    public GlobalExceptionHandler(ILogger&lt;GlobalExceptionHandler&gt; logger)
+    {
+        _logger = logger;
+    }
+</div></code></pre>
+<p>We log the exception. The message is pretty generic, but that is intentional for two reasons.</p>
+<p>First, the exception itself carries more specific details.  Second, this middleware is the global exception handler, which is the last line of defense against exceptions. It catches anything that was not handled elsewhere.</p>
+<pre class="hljs"><code><div>public async ValueTask&lt;bool&gt; TryHandleAsync(HttpContext httpContext,
+                Exception exception,
+                CancellationToken cancellationToken)
+{
+    _logger.LogError(exception, <span class="hljs-string">&quot;An unhandled exception has occurred.&quot;</span>);
+    httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+    await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+    {
+        Status = StatusCodes.Status500InternalServerError,
+        Title = <span class="hljs-string">&quot;Internal server error occurred.&quot;</span>,
+        Detail = <span class="hljs-string">&quot;An unexpected error occurred. Please try again later.&quot;</span>
+    }, cancellationToken);
+
+    <span class="hljs-built_in">return</span> <span class="hljs-literal">true</span>;
+} 
+</div></code></pre>
+<p>So handling this exception in a generic way is exactly what we expect here.</p>
+<p>Now, let's register this middleware in <code>Program.cs</code>.</p>
+<pre class="hljs"><code><div>    ...
+    builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler&lt;GlobalExceptionHandler&gt;();
+    ...
+</div></code></pre>
+<p><code>AddExceptionHandler</code> registers our class in the DI container. The <code>UseExceptionHandler</code> middleware we already added will automatically find it and use it.</p>
+<p>Let's test it.</p>
+<pre class="hljs"><code><div>{
+  <span class="hljs-string">&quot;title&quot;</span>: <span class="hljs-string">&quot;Internal server error occurred.&quot;</span>,
+  <span class="hljs-string">&quot;status&quot;</span>: 500,
+  <span class="hljs-string">&quot;detail&quot;</span>: <span class="hljs-string">&quot;An unexpected error occurred. Please try again later.&quot;</span>
+}
+</div></code></pre>
+<p>Now we have a clean problem details response going to the client.</p>
+<p>Let's also look into the console.</p>
+<p><img src="assets/images/detailed-exception-message.jpg" alt="Detailed console execption message" title="Detailed console execption message"></p>
+<p>This is where all logs are currently written. And here we can see the exception details. In Scalar, the client sees a safe informative error. And in the console, we, the developers, see everything we need for debugging.</p>
+<p>It is also possible to register multiple exception handlers. They are called in the order they are registered. And the first one that returns true wins.</p>
+<p>This means we could have a handler for a specific exception type. For example, a database timeout. And after it, a general fallback handler for everything else.</p>
+<p>One important thing to keep in mind. This mechanism is for <strong>unexpected exceptions</strong>. Things that went wrong in a way we didn't anticipate. When a Category with a given ID doesn't exist, that's not an exception. That's a normal, accepted outcome. And we handle it in the way we always have.</p>
+<p>The global exception handler is a safety net for everything else.</p>
+
+</body>
+</html>
