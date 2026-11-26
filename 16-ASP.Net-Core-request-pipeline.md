@@ -610,7 +610,7 @@ Now we have a clean problem details response going to the client.
 
 Let's also look into the console.
 
-![Detailed console execption message](assets/images/detailed-exception-message.jpg "Detailed console execption message")
+![Detailed console exception message](assets/images/detailed-exception-message.jpg "Detailed console exception message")
 
 This is where all logs are currently written. And here we can see the exception details. In Scalar, the client sees a safe informative error. And in the console, we, the developers, see everything we need for debugging.
 

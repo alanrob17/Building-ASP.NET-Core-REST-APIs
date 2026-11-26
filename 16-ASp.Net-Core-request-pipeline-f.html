@@ -463,7 +463,7 @@ automatically produces a <strong>generic</strong> <code>ProblemDetails</code> re
 </div></code></pre>
 <p>Now we have a clean problem details response going to the client.</p>
 <p>Let's also look into the console.</p>
-<p><img src="assets/images/detailed-exception-message.jpg" alt="Detailed console execption message" title="Detailed console execption message"></p>
+<p><img src="assets/images/detailed-exception-message.jpg" alt="Detailed console exception message" title="Detailed console exception message"></p>
 <p>This is where all logs are currently written. And here we can see the exception details. In Scalar, the client sees a safe informative error. And in the console, we, the developers, see everything we need for debugging.</p>
 <p>It is also possible to register multiple exception handlers. They are called in the order they are registered. And the first one that returns true wins.</p>
 <p>This means we could have a handler for a specific exception type. For example, a database timeout. And after it, a general fallback handler for everything else.</p>
