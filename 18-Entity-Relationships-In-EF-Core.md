@@ -147,73 +147,114 @@ So remove this property.
 
 ## Many-to-Many relationships in Entity Framework Core
 
-In this video, we will learn how to define many-to-many relationships between entities
-
-in C Sharp code, and how they are reflected in the database by Entity Framework Core.
-
-We want each book to have a collection of authors, where a collection with just one
-
-author is perfectly fine.
-
-And we want each author to be able to have many books.
+We want each ``Book`` to have a collection of ``Authors``, where a collection with just one ``Author`` is perfectly fine and we want each ``Author`` to be able to have many ``Books``.
 
 Let's start with the Book class.
 
-I used a collection rather than a concrete type like List, which keeps things flexible.
+```bash
+    public ICollection<Author>? Authors { get; set; } = [];
+```
 
-I also initialized it to an empty collection.
-
-The reason for that is practical.
-
-Without this initialization, the property would be null until Entity Framework Core
-
-loads it, which could cause a nullReferenceException any time we try to iterate over it.
+We use a collection of ``Authors`` rather than a concrete type like ``List``, which keeps things flexible. We also initialised it to an empty collection. The reason for that is practical. Without this initialisation, the property would be **null** until Entity Framework Core loads it, which could cause a ``nullReferenceException`` any time we try to iterate over it.
 
 With an empty collection as the default, we get safer behavior out of the box.
 
-Now let's add the collection of books to the Author class.
+We will add a collection of ``Books`` to the ``Author`` class.
 
-Remember, BookAuthor is a many-to-many relationship.
+```bash
+    public ICollection<Book> Books { get; set; } = [];
+```
 
-A book can have many authors, and each author may have written many books.
+Remember, ``BookAuthor`` is a many-to-many relationship.
 
-There is one more thing we should do.
+A ``Book`` can have many ``Authors``, and each ``Author`` may have written many ``Books``.
 
-Adding the collection of books to our dbContext. Great.
+There is one more thing we should do add the collection of ``Books`` to our ``dbContext``. 
 
-Let's make sure everything builds. Alright.
+```bash
+    public DbSet<Book> Books => Set<Book>();
+```
 
-With that in place, we can create and run a new migration. Great.
+Compile to make sure everything is working properly and now we can create and run a new migration.
 
-Let's take a look at the database.
+```bash
+    dotnet ef migrations add AddBook
+```
 
-First the Books table.
+Then.
 
-It has all the fields we defined, including CategoryId.
+```bash
+    dotnet ef database update
+```
 
-Of course, the AuthorId is not here, because in a many-to-many relationship we need a join
+Let's take a look at the database. First the ``Books`` table. It has all the fields we defined, including ``CategoryId`` of course, the ``AuthorId`` is not here, because in a **many-to-many** relationship we need a join table to store the associations. There is a new table called ``AuthorBook``. Its columns are named ``AuthorsId`` and ``BooksId``.
 
-table to store the associations. But here it is.
+Those names look a little unusual because of the plural form, but EF Core derives them from the navigation property names and ours are ``Authors`` and ``Books``. This is not a problem in practice as this is a low-level table that we should never touch manually. It is entirely EF's core's concern, so the column names do not really matter.
 
-A new table called AuthorBook.
+You could change them but that add complexity so we will leave them.
 
-Its columns are named AuthorsId and BooksId.
+## Adding BooksController
 
-Those names look a little unusual because of the plural form, but EF Core derives them
+Let's now start defining a controller for the Book's resource.
 
-from the navigation property names.
+The first question we need to answer when adding endpoints for books is whether we should go with Minimal APIs or Controllers.  ``Book``, with its relationship to other entities, is going to be a bit more complex so we will go with a controller.
 
-And ours are Authors and Books.
+We could use an AI tool to build all the new files. The controller, the DTOs and the mapper. We will do it manually so we can see exactly what is happening step by step.
 
-This is not a problem in practice.
+Copy the entire ``Author's`` controller. Manually fix all Author references to Book. Do this as case sensitive.
 
-This is a low-level table that we should never touch manually.
+Once you have done this you will see a number of compilation errors. This shows us the code we need to address.
 
-It is entirely EF's core's concern, so the column names do not really matter.
+First, we need to add the new DTOs.
 
-Configuring them to something different is possible, but it would add complexity without
+Add a ``Books`` subfolder inside our DTOs folder.
 
-any real benefit, so we will leave it as it is.
+Create ``ReadBookDto``.
 
-Alright, let's continue in the next video.
+```bash
+    public class ReadBookDto
+    {
+        public required int Id { get; init; }
+        public required string Title { get; init; }
+        public required int AvailableCopies { get; init; }
+        public required int TotalCopies { get; init; }
+    }
+```
 
+Create ``CreateBookDto``.
+
+The ``CreateBookDto`` should not include the ``Id`` or ``AvailableCopies``.
+
+```bash
+    public class CreateBookDto
+    {
+        [Required]
+        [MaxLength(200)]
+        public required string Title { get; init; }
+
+        [Required]
+        [Range(0, int.MaxValue)]  // may have no copies available
+        public required int TotalCopies { get; init; }
+    }
+```
+
+When adding a new ``Book`` to the system, available copies should initially be set to ``TotalCopies``.
+
+Next, create ``UpdateBookDto``.
+
+```bash
+    public class UpdateBookDto
+    {
+        [Required]
+        [MaxLength(200)]
+        public required string Title { get; init; }
+
+        [Required]
+        [Range(0, int.MaxValue)]  // may have no copies available
+        public required int TotalCopies { get; init; }
+    }
+```
+
+**Note:** that ``UpdateBookDto`` also intentionally skips ``AvailableCopies``.
+
+## Adding BookMapper
